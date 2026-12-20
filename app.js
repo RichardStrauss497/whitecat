@@ -1,0 +1,7 @@
+const reviews=[
+{title:"In the Court of the Crimson King",artist:"King Crimson",year:"1969",genre:"摇滚",tag:"前卫摇滚 / PROGRESSIVE ROCK",score:"9.5",code:"KC / 1969"},
+{title:"Jewels of Thought",artist:"Pharoah Sanders",year:"1969",genre:"爵士",tag:"自由爵士 / FREE JAZZ",score:"9.0",code:"PS / 1969"},
+{title:"The Colours of Chloë",artist:"Eberhard Weber",year:"1974",genre:"实验",tag:"ECM / JAZZ",score:"9.2",code:"EW / 1974"}];
+const cards=document.querySelector("#cards"),search=document.querySelector("#search");let genre="全部";
+function render(){const q=search.value.trim().toLowerCase();const rows=reviews.filter(x=>(genre==="全部"||x.genre===genre)&&[x.title,x.artist,x.year,x.tag].join(" ").toLowerCase().includes(q));document.querySelector("#total").textContent="共 "+reviews.length+" 条示例记录";cards.innerHTML=rows.length?rows.map(x=>`<article class="card"><div class="card-art">${x.code}</div><div class="card-meta"><span>${x.tag}</span><span>${x.year}</span></div><h3>${x.title}</h3><p>${x.artist}</p><div class="card-score"><b>${x.score}</b><span>WHITECAT RATING / 10</span></div></article>`).join(""):'<div class="empty">没有找到匹配的评论记录。</div>'}
+document.querySelector("#filters").addEventListener("click",e=>{const b=e.target.closest("button[data-genre]");if(!b)return;genre=b.dataset.genre;document.querySelectorAll("#filters button").forEach(x=>x.classList.toggle("selected",x===b));render()});search.addEventListener("input",render);document.querySelector("#menu").addEventListener("click",()=>document.querySelector("#nav").classList.toggle("open"));render();
