@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
+<meta name="description" content="WHITECAT — 独立音乐评论档案。">
+<title>WHITECAT. — 独立音乐评论档案</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap header"><a class="logo" href="#">WHITECAT<span>.</span></a><span class="header-note">独立音乐评论档案 · EST. 2026</span>
+<button class="menu" id="menu" aria-label="切换导航">☰</button>
+<nav id="nav"><a href="#home">首页</a><a href="#reviews">全部乐评</a><a href="#artists">音乐人</a><a href="#genres">音乐流派</a><a href="#rankings">排行榜</a><a href="#about">关于</a></nav></header>
+<main class="wrap" id="home">
+<section class="hero"><div class="eyebrow">● 一个关于聆听、判断与记录的私人档案</div><h1>音乐不需要<br><em>共识。</em></h1><div class="hero-foot"><p>记录值得反复聆听的声音。<br>从个人经验出发，建立一份持续生长的音乐地图。</p><span>PERSONAL MUSIC ARCHIVE<br><b>001 — ∞</b></span></div></section>
+<section class="section-title" id="reviews"><div><small>01 / THE ARCHIVE</small><h2>最新乐评<span>。</span></h2></div><a href="#archive">浏览全部 ↗</a></section>
+<section class="featured"><div class="cover"><span>WHITECAT / FEATURED</span></div><div class="feature-copy"><small>精选评论 / FEATURED REVIEW</small><h3>专辑标题<br><i>Album Title</i></h3><p>音乐人 / Artist Name</p><div class="rating"><b>9.2</b><span>/ 10</span><hr><small>实验音乐 · EXPERIMENTAL</small></div><p class="excerpt">这里呈现你的专辑评论摘要。可以从声音结构、演奏、制作、历史语境或个人聆听体验切入，让每一篇评论都保留鲜明的个人判断。</p><a class="pill" href="#archive">阅读评论　↗</a></div></section>
+<section class="section-title" id="archive"><div><small>02 / REVIEW INDEX</small><h2>档案目录<span>。</span></h2></div><span class="total" id="total"></span></section>
+<div class="toolbar"><div id="filters" class="filters"><button class="selected" data-genre="全部">全部</button><button data-genre="摇滚">摇滚</button><button data-genre="爵士">爵士</button><button data-genre="古典">古典</button><button data-genre="实验">实验</button></div><label class="search">⌕ <input id="search" placeholder="搜索专辑或音乐人"></label></div>
+<section id="cards" class="cards"></section>
+<section class="two-col"><div id="artists"><small>03 / INDEX</small><h2>音乐人索引<span>。</span></h2><p>按音乐人或乐队整理评论，逐步建立个人音乐地图。</p><div class="index"><a href="#archive">King Crimson <span>01 ↗</span></a><a href="#archive">Pharoah Sanders <span>01 ↗</span></a><a href="#archive">Eberhard Weber <span>01 ↗</span></a></div></div><div id="genres"><small>04 / GENRES</small><h2>音乐流派<span>。</span></h2><p>流派只是入口，不是边界。</p><div class="tags"><span>Progressive Rock</span><span>Free Jazz</span><span>Modern Classical</span><span>Ambient</span><span>Experimental</span><span>Avant-Garde</span></div></div></section>
+<section class="ranking" id="rankings"><div><small>05 / PERSONAL CANON</small><h2>个人榜单。</h2><p>年度选择、历史最佳，以及值得单独记录的主题榜单。</p></div><span>COMING SOON ↗</span></section>
+<section class="about" id="about"><small>06 / ABOUT WHITECAT</small><div><h2>一份私人聆听记录，<br>也是一种公开的判断。</h2><p>WHITECAT 是一个独立的个人音乐评论档案。这里没有用户账号、评论区或社交互动，只有专辑、文字与评分。名称致敬家中的小白猫。</p></div><b>WHITECAT<span>.</span></b></section>
+</main><footer class="wrap footer"><a class="logo" href="#">WHITECAT<span>.</span></a><span>独立音乐评论档案 · 由个人创建与维护</span><span>© 2026 WHITECAT</span></footer>
+<script src="app.js"></script></body></html>
