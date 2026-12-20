@@ -21,3 +21,5 @@
 .detail-empty{color:#888;font-size:13px;line-height:2}
 .detail-status{padding:70px 0;color:#777;font-size:13px}
 @media(max-width:700px){.detail-main{padding-top:28px}.detail-layout{grid-template-columns:1fr;gap:25px}.detail-cover{max-width:520px}.detail-title{font-size:42px}.detail-review{margin-top:45px}}
+
+.hidden{display:none!important}
