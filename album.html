@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
+<meta name="description" content="WHITECAT — 独立音乐评论档案。">
+<title>专辑详情 — WHITECAT.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap header">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span class="header-note">独立音乐评论档案 · EST. 2026</span>
+<nav><a href="./index.html#home">首页</a><a href="./index.html#reviews">全部乐评</a><a href="./index.html#artists">音乐人</a><a href="./index.html#genres">音乐流派</a><a href="./index.html#about">关于</a></nav>
+</header>
+<main class="wrap detail-main">
+<a class="detail-back" href="./index.html#archive">← 返回档案目录</a>
+<div id="detailStatus" class="detail-status">正在载入专辑资料……</div>
+<section id="detailContent" class="hidden">
+<div class="detail-layout">
+<div id="detailCover" class="detail-cover">WHITECAT / ALBUM</div>
+<div>
+<div class="detail-kicker">WHITECAT ARCHIVE / ALBUM DETAIL</div>
+<h1 id="detailTitle" class="detail-title"></h1>
+<p id="detailArtist" class="detail-artist"></p>
+<div class="detail-meta"><span id="detailYear"></span><span id="detailGenre"></span></div>
+<div class="detail-rating"><b id="detailScore">—</b><span>/ 10 · WHITECAT RATING</span></div>
+</div>
+</div>
+<section class="detail-review">
+<h2>乐评 / REVIEW</h2>
+<div id="detailReview" class="detail-review-body"></div>
+</section>
+</section>
+</main>
+<footer class="wrap footer">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span>独立音乐评论档案 · 由个人创建与维护</span>
+<span>© 2026 WHITECAT</span>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://tlgtwyrlwwphqbolaulm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RjPya1snbOPiRhQQEXFDVw_ra7VitVL";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const slug = new URLSearchParams(window.location.search).get("slug");
+const statusBox = document.getElementById("detailStatus");
+const content = document.getElementById("detailContent");
+
+async function loadAlbum() {
+  if (!slug) {
+    statusBox.textContent = "没有指定专辑。请返回档案目录重新选择。";
+    return;
+  }
+  const { data, error } = await client.from("albums")
+    .select("title,artist,release_year,genre,score,review,cover_url,slug")
+    .eq("slug", slug)
+    .eq("published", true)
+    .maybeSingle();
+
+  if (error || !data) {
+    statusBox.textContent = "暂时无法找到这张专辑。它可能尚未发布，或链接已经失效。";
+    return;
+  }
+
+  document.title = data.title + " — WHITECAT.";
+  document.getElementById("detailTitle").textContent = data.title || "";
+  document.getElementById("detailArtist").textContent = data.artist || "";
+  document.getElementById("detailYear").textContent = data.release_year || "年份未知";
+  document.getElementById("detailGenre").textContent = data.genre || "未分类";
+  document.getElementById("detailScore").textContent = data.score == null ? "—" : Number(data.score).toFixed(1);
+  document.getElementById("detailReview").textContent = data.review && data.review.trim()
+    ? data.review
+    : "这张专辑的乐评尚未撰写。";
+  if (data.cover_url) {
+    try {
+      const coverUrl = new URL(data.cover_url);
+      if (coverUrl.protocol === "https:") {
+        const cover = document.getElementById("detailCover");
+        cover.style.backgroundImage = 'url("' + coverUrl.href + '")';
+        cover.textContent = "";
+      }
+    } catch {}
+  }
+  statusBox.classList.add("hidden");
+  content.classList.remove("hidden");
+}
+loadAlbum();
+</script>
+</body>
+</html>
