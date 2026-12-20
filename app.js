@@ -31,6 +31,8 @@ function setFeatured(album) {
   const score = document.querySelector(".rating b");
   const genreLabel = document.querySelector(".rating small");
   const excerpt = document.querySelector(".feature-copy .excerpt");
+  const featureLink = document.querySelector(".feature-copy .pill");
+  if (featureLink) featureLink.href = "album.html?slug=" + encodeURIComponent(album.slug || "");
 
   title.innerHTML = escapeHtml(album.title) + "<br><i>" + escapeHtml(album.release_year || "") + "</i>";
   artist.textContent = album.artist || "";
@@ -64,10 +66,10 @@ function render() {
     const artwork = imageUrl
       ? '<div class="card-art" data-cover="' + escapeHtml(imageUrl) + '"></div>'
       : '<div class="card-art">' + escapeHtml((album.artist || "WC").slice(0, 2).toUpperCase()) + " / " + escapeHtml(album.release_year || "") + "</div>";
-    return '<article class="card">' + artwork +
+    return '<a class="card-link" href="album.html?slug=' + encodeURIComponent(album.slug || "") + '"><article class="card">' + artwork +
       '<div class="card-meta"><span>' + escapeHtml(album.genre || "未分类") + '</span><span>' + escapeHtml(album.release_year || "") + '</span></div>' +
       '<h3>' + escapeHtml(album.title) + '</h3><p>' + escapeHtml(album.artist) + '</p>' +
-      '<div class="card-score"><b>' + (album.score == null ? "—" : Number(album.score).toFixed(1)) + '</b><span>WHITECAT RATING / 10</span></div></article>';
+      '<div class="card-score"><b>' + (album.score == null ? "—" : Number(album.score).toFixed(1)) + '</b><span>WHITECAT RATING / 10</span></div></article></a>';
   }).join("") : '<div class="empty">没有找到匹配的专辑。</div>';
 
   cards.querySelectorAll(".card-art[data-cover]").forEach(art => {
