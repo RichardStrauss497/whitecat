@@ -56,7 +56,9 @@ async function loadRatings(){
     artists.get(key).items.push(row);
   });
   index.replaceChildren();content.replaceChildren();
-  let artistIndex=0;
+  const allNames=[...new Set([...grouped.values()].flatMap(artists=>[...artists.values()].map(group=>group.name)))].sort((a,b)=>a.localeCompare(b,"en"));
+  const artistIds=new Map(allNames.map((name,i)=>[name.toLocaleLowerCase(),"artist-"+i]));
+  [...GENRES].forEach(genre=>{const link=document.createElement("a");link.href="#genre-"+GENRE_IDS[genre];link.textContent=genre;index.append(link)});
   [...GENRES,"未分类"].forEach(genre=>{
     const artists=grouped.get(genre)||new Map();
     const genreSection=document.createElement("section");
@@ -68,7 +70,7 @@ async function loadRatings(){
     const artistList=[...artists.values()].sort((a,b)=>a.name.localeCompare(b.name,"en"));
     if(!artistList.length){const empty=document.createElement("p");empty.className="ratings-empty";empty.textContent="暂无评分记录";genreSection.append(empty)}
     artistList.forEach(group=>{
-      const id="artist-"+(artistIndex++);
+      const id=artistIds.get(group.name.toLocaleLowerCase());
       const link=document.createElement("a");link.href="#"+id;link.textContent=group.name;index.append(link);
       const section=document.createElement("section");section.className="ratings-artist";section.id=id;
       const artistHeading=document.createElement("h3");artistHeading.textContent=group.name;section.append(artistHeading);
