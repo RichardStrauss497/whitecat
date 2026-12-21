@@ -37,36 +37,52 @@ const SUPABASE_URL = "https://tlgtwyrlwwphqbolaulm.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RjPya1snbOPiRhQQEXFDVw_ra7VitVL";
 const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 function safeId(value){return "artist-"+value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"artist";}
+const GENRES = ["爵士","摇滚","嘻哈","华语","流行","其他黑人音乐","电子"];
+const GENRE_IDS = {"爵士":"jazz","摇滚":"rock","嘻哈":"hip-hop","华语":"chinese","流行":"pop","其他黑人音乐":"black-music","电子":"electronic"};
 async function loadRatings(){
   const status=document.getElementById("ratingsStatus");
   const index=document.getElementById("ratingsIndex");
   const content=document.getElementById("ratingsContent");
-  const {data,error}=await client.from("quick_ratings").select("artist,album,score").order("artist",{ascending:true}).order("album",{ascending:true});
+  const {data,error}=await client.from("quick_ratings").select("artist,album,score,genre").order("artist",{ascending:true}).order("album",{ascending:true});
   if(error){status.textContent="评分档案暂时无法载入。请稍后刷新页面。";console.error("WHITECAT ratings loading error:",error.message);return}
   if(!data?.length){status.textContent="评分档案还没有内容。";return}
-  const groups=new Map();
+  const grouped=new Map(GENRES.map(genre=>[genre,new Map()]));
   data.forEach(row=>{
     const name=(row.artist||"").trim();if(!name)return;
-    const key=name.toLocaleLowerCase();
-    if(!groups.has(key))groups.set(key,{name,items:[]});
-    groups.get(key).items.push(row);
+    const genre=GENRES.includes(row.genre)?row.genre:"未分类";
+    if(!grouped.has(genre))grouped.set(genre,new Map());
+    const artists=grouped.get(genre),key=name.toLocaleLowerCase();
+    if(!artists.has(key))artists.set(key,{name,items:[]});
+    artists.get(key).items.push(row);
   });
-  const artists=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,"en"));
   index.replaceChildren();content.replaceChildren();
-  artists.forEach((group,i)=>{
-    const id="artist-"+i;
-    const link=document.createElement("a");link.href="#"+id;link.textContent=group.name;index.append(link);
-    const section=document.createElement("section");section.className="ratings-artist";section.id=id;
-    const heading=document.createElement("h2");heading.textContent=group.name;section.append(heading);
-    group.items.forEach(item=>{
-      const row=document.createElement("div");row.className="ratings-row";
-      const album=document.createElement("span");album.className="album-name";album.textContent=item.album;
-      const score=document.createElement("span");score.className="score";score.textContent=Number(item.score).toFixed(1)+"/10";
-      row.append(album,score);section.append(row);
+  let artistIndex=0;
+  [...GENRES,"未分类"].forEach(genre=>{
+    const artists=grouped.get(genre)||new Map();
+    const genreSection=document.createElement("section");
+    genreSection.className="ratings-genre";
+    genreSection.id="genre-"+(GENRE_IDS[genre]||"uncategorized");
+    const heading=document.createElement("h2");heading.className="ratings-genre-title";heading.textContent=genre;
+    const count=document.createElement("span");count.className="ratings-count";count.textContent=artists.size+" 位音乐人";
+    heading.append(count);genreSection.append(heading);
+    const artistList=[...artists.values()].sort((a,b)=>a.name.localeCompare(b.name,"en"));
+    if(!artistList.length){const empty=document.createElement("p");empty.className="ratings-empty";empty.textContent="暂无评分记录";genreSection.append(empty)}
+    artistList.forEach(group=>{
+      const id="artist-"+(artistIndex++);
+      const link=document.createElement("a");link.href="#"+id;link.textContent=group.name;index.append(link);
+      const section=document.createElement("section");section.className="ratings-artist";section.id=id;
+      const artistHeading=document.createElement("h3");artistHeading.textContent=group.name;section.append(artistHeading);
+      group.items.forEach(item=>{
+        const row=document.createElement("div");row.className="ratings-row";
+        const album=document.createElement("span");album.className="album-name";album.textContent=item.album;
+        const score=document.createElement("span");score.className="score";score.textContent=Number(item.score).toFixed(1)+"/10";
+        row.append(album,score);section.append(row);
+      });
+      genreSection.append(section);
     });
-    content.append(section);
+    content.append(genreSection);
   });
-  status.textContent="共 "+data.length+" 张专辑 · "+artists.length+" 位音乐人";
+  status.textContent="共 "+data.length+" 张专辑 · "+[...grouped.values()].reduce((sum,artists)=>sum+artists.size,0)+" 位音乐人";
 }
 loadRatings();
 </script>
