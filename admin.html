@@ -46,6 +46,7 @@
   <p>每行一张专辑，格式：音乐人 | 专辑名称 | 评分。例：Kendrick Lamar | To Pimp a Butterfly | 8</p>
   <form id="ratingForm">
     <div class="field"><label for="ratingRows">批量录入（每行一张专辑）</label><textarea id="ratingRows" style="min-height:180px" placeholder="Kendrick Lamar | To Pimp a Butterfly | 8&#10;Kendrick Lamar | good kid, m.A.A.d city | 7.5" required></textarea></div>
+    <div class="field"><label for="ratingGenre">本批评分所属风格</label><select id="ratingGenre" required><option value="">请选择风格</option><option>爵士</option><option>摇滚</option><option>嘻哈</option><option>华语</option><option>流行</option><option>其他黑人音乐</option><option>电子</option></select></div>
     <div class="actions"><button type="submit" id="ratingSaveBtn">批量保存评分</button><button type="button" class="secondary" id="ratingRefreshBtn">刷新评分列表</button></div>
     <div class="status" id="ratingStatus" role="status"></div>
   </form>
@@ -90,7 +91,7 @@ async function loadRatings(){
     const row=document.createElement("div");row.className="album";
     const info=document.createElement("div");
     const name=document.createElement("strong");name.textContent=item.artist+" — "+item.album;
-    const meta=document.createElement("small");meta.textContent=Number(item.score).toFixed(1)+"/10";
+    const meta=document.createElement("small");meta.textContent=Number(item.score).toFixed(1)+"/10 · "+(item.genre||"未分类");
     info.append(name,meta);
     const actions=document.createElement("div");actions.className="album-actions";
     const del=document.createElement("button");del.className="secondary";del.textContent="删除";
@@ -108,12 +109,13 @@ $("ratingForm").addEventListener("submit",async e=>{
   try{
     const lines=$("ratingRows").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
     if(!lines.length)throw new Error("请至少输入一行评分。");
+    const genre=$("ratingGenre").value;if(!genre)throw new Error("请先选择本批评分所属风格。");
     const rows=lines.map((line,index)=>{
       const parts=line.split("|").map(part=>part.trim());
       if(parts.length!==3||!parts[0]||!parts[1]||parts[2]==="")throw new Error("第 "+(index+1)+" 行格式不正确。请使用：音乐人 | 专辑名称 | 评分");
       const score=Number(parts[2]);
       if(!Number.isFinite(score)||score<0||score>10||!/^\d+(\.\d)?$/.test(parts[2]))throw new Error("第 "+(index+1)+" 行评分无效。评分范围为 0–10，最多一位小数。");
-      return {artist:parts[0],album:parts[1],score};
+      return {artist:parts[0],album:parts[1],score,genre};
     });
     const {error}=await client.from("quick_ratings").upsert(rows,{onConflict:"artist,album"});
     if(error)throw error;
