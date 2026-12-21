@@ -106,13 +106,13 @@ async function loadRatings(){
 $("ratingForm").addEventListener("submit",async e=>{
   e.preventDefault();$("ratingSaveBtn").disabled=true;status("ratingStatus","正在检查并保存……");
   try{
-    const lines=$("ratingRows").value.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+    const lines=$("ratingRows").value.split(/\r?\n/).map(line=>line.trim()).filter(Boolean);
     if(!lines.length)throw new Error("请至少输入一行评分。");
     const rows=lines.map((line,index)=>{
       const parts=line.split("|").map(part=>part.trim());
       if(parts.length!==3||!parts[0]||!parts[1]||parts[2]==="")throw new Error("第 "+(index+1)+" 行格式不正确。请使用：音乐人 | 专辑名称 | 评分");
       const score=Number(parts[2]);
-      if(!Number.isFinite(score)||score<0||score>10||!/^\\d+(\\.\\d)?$/.test(parts[2]))throw new Error("第 "+(index+1)+" 行评分无效。评分范围为 0–10，最多一位小数。");
+      if(!Number.isFinite(score)||score<0||score>10||!/^\d+(\.\d)?$/.test(parts[2]))throw new Error("第 "+(index+1)+" 行评分无效。评分范围为 0–10，最多一位小数。");
       return {artist:parts[0],album:parts[1],score};
     });
     const {error}=await client.from("quick_ratings").upsert(rows,{onConflict:"artist,album"});
