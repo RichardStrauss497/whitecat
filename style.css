@@ -23,3 +23,20 @@
 @media(max-width:700px){.detail-main{padding-top:28px}.detail-layout{grid-template-columns:1fr;gap:25px}.detail-cover{max-width:520px}.detail-title{font-size:42px}.detail-review{margin-top:45px}}
 
 .hidden{display:none!important}
+
+/* Text-only ratings archive */
+.ratings-intro{padding:58px 0 34px;border-bottom:1px solid var(--line)}
+.ratings-intro h1{font-size:clamp(48px,8vw,88px);letter-spacing:-.08em;margin:18px 0 12px}
+.ratings-intro p{font-size:13px;color:#777;line-height:2;max-width:620px}
+.ratings-index{display:flex;flex-wrap:wrap;gap:9px 18px;padding:22px 0;border-bottom:1px solid var(--line)}
+.ratings-index a{font:12px "DM Mono",monospace;border-bottom:1px solid #bbb;padding-bottom:4px}
+.ratings-index a:hover{border-color:#171717}
+.ratings-artist{padding:34px 0 10px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.ratings-artist h2{font-size:23px;letter-spacing:-.04em;margin:0 0 12px}
+.ratings-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:baseline;padding:13px 0;border-bottom:1px solid #e6e6e1}
+.ratings-row:last-child{border-bottom:0}
+.ratings-row .album-name{font-size:14px;line-height:1.7}
+.ratings-row .score{font:16px "DM Mono",monospace;white-space:nowrap}
+.ratings-count{font:10px "DM Mono",monospace;color:#888}
+.ratings-status{padding:30px 0;color:#777;font-size:13px}
+@media(max-width:700px){.ratings-intro{padding:42px 0 25px}.ratings-row{gap:12px}.ratings-row .album-name{font-size:13px}}
