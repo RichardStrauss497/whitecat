@@ -40,6 +40,17 @@
 <div class="status" id="formStatus" role="status"></div>
 </form></div>
 <div class="list"><div class="list-head"><h2>已收录专辑</h2><button class="secondary" id="refreshBtn" type="button">刷新列表</button></div><div id="albumList" class="hint" style="margin-top:16px">正在载入……</div></div>
+
+<div class="panel" style="max-width:none;margin-top:28px">
+  <h1>批量评分档案</h1>
+  <p>每行一张专辑，格式：音乐人 | 专辑名称 | 评分。例：Kendrick Lamar | To Pimp a Butterfly | 8</p>
+  <form id="ratingForm">
+    <div class="field"><label for="ratingRows">批量录入（每行一张专辑）</label><textarea id="ratingRows" style="min-height:180px" placeholder="Kendrick Lamar | To Pimp a Butterfly | 8&#10;Kendrick Lamar | good kid, m.A.A.d city | 7.5" required></textarea></div>
+    <div class="actions"><button type="submit" id="ratingSaveBtn">批量保存评分</button><button type="button" class="secondary" id="ratingRefreshBtn">刷新评分列表</button></div>
+    <div class="status" id="ratingStatus" role="status"></div>
+  </form>
+  <div class="list"><div class="list-head"><h2>已录入的文字评分</h2><span class="hint" id="ratingTotal"></span></div><div id="ratingList" class="hint" style="margin-top:16px">正在载入……</div></div>
+</div>
 </section>
 </main>
 <footer class="wrap footer">WHITECAT. — 个人音乐评论档案</footer>
@@ -57,7 +68,7 @@ async function removeCoverByUrl(value){const path=storagePathFromUrl(value);if(!
 function status(id,message){$(id).textContent=message}
 function makeSlug(value){return value.toLowerCase().trim().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,"") || "album-"+Date.now()}
 function resetForm(){ editingCoverUrl=null; $("albumForm").reset(); $("coverPreview").src=""; $("coverPreview").classList.add("hidden"); $("albumId").value=""; $("formTitle").textContent="添加专辑"; $("saveBtn").textContent="保存专辑"; $("cancelBtn").classList.add("hidden"); $("coverHint").textContent="选择图片后会上传到 album-covers 存储空间。"; $("published").value="true"; }
-function showAdmin(){loginPanel.classList.add("hidden");adminPanel.classList.remove("hidden");loadAlbums()}
+function showAdmin(){loginPanel.classList.add("hidden");adminPanel.classList.remove("hidden");loadAlbums();loadRatings()}
 async function checkSession(){const {data:{session}}=await client.auth.getSession();if(session?.user?.id===ADMIN_UID)showAdmin();else if(session){await client.auth.signOut();status("loginStatus","当前登录账号不是此站点指定的管理员。");}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;status("loginStatus","正在登录……");const {data,error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});$("loginBtn").disabled=false;if(error){status("loginStatus","登录失败："+error.message);return}if(data.user?.id!==ADMIN_UID){await client.auth.signOut();status("loginStatus","这个账号不是已授权的 WHITECAT 管理员。");return}status("loginStatus","登录成功。");showAdmin()});
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();adminPanel.classList.add("hidden");loginPanel.classList.remove("hidden");resetForm();status("loginStatus","已退出登录。")});
@@ -67,6 +78,52 @@ $("cancelBtn").addEventListener("click",resetForm);$("refreshBtn").addEventListe
 $("albumForm").addEventListener("submit",async e=>{e.preventDefault();$("saveBtn").disabled=true;status("formStatus","正在保存……");try{const id=$("albumId").value;let coverUrl=null;const file=$("cover").files[0];if(file){if(file.size>5*1024*1024)throw new Error("封面图片不能超过 5 MB。");if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("只允许 JPG、PNG 或 WebP 图片。");const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";const path=crypto.randomUUID()+"."+ext;const {error:uploadError}=await client.storage.from("album-covers").upload(path,file,{contentType:file.type,upsert:false});if(uploadError)throw uploadError;const {data}=client.storage.from("album-covers").getPublicUrl(path);coverUrl=data.publicUrl}
 const title=$("title").value.trim();const payload={title,artist:$("artist").value.trim(),release_year:$("year").value?Number($("year").value):null,genre:$("genre").value.trim()||null,score:$("score").value?Number($("score").value):null,review:$("review").value||null,slug:$("slug").value.trim()||makeSlug(title),published:$("published").value==="true",updated_at:new Date().toISOString()};if(coverUrl)payload.cover_url=coverUrl;
 const result=id?await client.from("albums").update(payload).eq("id",id):await client.from("albums").insert(payload);if(result.error)throw result.error;let cleanupMessage="";if(id&&coverUrl&&editingCoverUrl&&editingCoverUrl!==coverUrl){const cleanup=await removeCoverByUrl(editingCoverUrl);if(!cleanup.ok)cleanupMessage=" 但旧封面清理失败："+cleanup.error.message}status("formStatus",(id?"修改已保存。":"专辑已添加。")+cleanupMessage);resetForm();await loadAlbums()}catch(err){status("formStatus","保存失败："+err.message)}finally{$("saveBtn").disabled=false}});
+
+async function loadRatings(){
+  $("ratingList").textContent="正在载入……";
+  const {data,error}=await client.from("quick_ratings").select("*").order("artist",{ascending:true}).order("album",{ascending:true});
+  if(error){$("ratingList").textContent="评分列表读取失败："+error.message+"。请确认已经执行评分档案建表 SQL。";return}
+  $("ratingTotal").textContent="共 "+(data||[]).length+" 条";
+  if(!data?.length){$("ratingList").textContent="目前还没有文字评分。";return}
+  const list=$("ratingList");list.replaceChildren();
+  data.forEach(item=>{
+    const row=document.createElement("div");row.className="album";
+    const info=document.createElement("div");
+    const name=document.createElement("strong");name.textContent=item.artist+" — "+item.album;
+    const meta=document.createElement("small");meta.textContent=Number(item.score).toFixed(1)+"/10";
+    info.append(name,meta);
+    const actions=document.createElement("div");actions.className="album-actions";
+    const del=document.createElement("button");del.className="secondary";del.textContent="删除";
+    del.addEventListener("click",async()=>{
+      if(!confirm("确定删除这条评分吗？"))return;
+      const {error}=await client.from("quick_ratings").delete().eq("id",item.id);
+      if(error){status("ratingStatus","删除失败："+error.message);return}
+      status("ratingStatus","评分已删除。");loadRatings();
+    });
+    actions.append(del);row.append(info,actions);list.append(row);
+  });
+}
+$("ratingForm").addEventListener("submit",async e=>{
+  e.preventDefault();$("ratingSaveBtn").disabled=true;status("ratingStatus","正在检查并保存……");
+  try{
+    const lines=$("ratingRows").value.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+    if(!lines.length)throw new Error("请至少输入一行评分。");
+    const rows=lines.map((line,index)=>{
+      const parts=line.split("|").map(part=>part.trim());
+      if(parts.length!==3||!parts[0]||!parts[1]||parts[2]==="")throw new Error("第 "+(index+1)+" 行格式不正确。请使用：音乐人 | 专辑名称 | 评分");
+      const score=Number(parts[2]);
+      if(!Number.isFinite(score)||score<0||score>10||!/^\\d+(\\.\\d)?$/.test(parts[2]))throw new Error("第 "+(index+1)+" 行评分无效。评分范围为 0–10，最多一位小数。");
+      return {artist:parts[0],album:parts[1],score};
+    });
+    const {error}=await client.from("quick_ratings").upsert(rows,{onConflict:"artist,album"});
+    if(error)throw error;
+    status("ratingStatus","成功保存 "+rows.length+" 条评分。重复的音乐人和专辑组合会更新原有分数。");
+    $("ratingRows").value="";await loadRatings();
+  }catch(err){status("ratingStatus","保存失败："+err.message)}
+  finally{$("ratingSaveBtn").disabled=false}
+});
+$("ratingRefreshBtn").addEventListener("click",loadRatings);
+
 async function deleteAlbum(a){if(!confirm("确定删除《"+a.title+"》吗？此操作不可撤销。"))return;const {error}=await client.from("albums").delete().eq("id",a.id);if(error){status("formStatus","删除失败："+error.message);return}const cleanup=await removeCoverByUrl(a.cover_url);status("formStatus",cleanup.ok?"专辑及其封面已删除。":"专辑已删除，但封面文件清理失败："+cleanup.error.message);loadAlbums()}
 client.auth.onAuthStateChange((_event,session)=>{if(!session){adminPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}});
 checkSession();
