@@ -5,6 +5,7 @@ const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_K
 const cards = document.querySelector("#cards");
 const search = document.querySelector("#search");
 const total = document.querySelector("#total");
+const artistIndex = document.querySelector("#artists .index");
 let albums = [];
 let genre = "全部";
 
@@ -87,6 +88,34 @@ function render() {
   });
 }
 
+function renderArtists() {
+  if (!artistIndex) return;
+  const groups = new Map();
+  albums.forEach(album => {
+    const name = (album.artist || "").trim();
+    if (!name) return;
+    const key = name.toLocaleLowerCase();
+    if (!groups.has(key)) groups.set(key, { name, count: 0 });
+    groups.get(key).count += 1;
+  });
+  const artists = [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, "en"));
+  artistIndex.replaceChildren();
+  if (!artists.length) {
+    artistIndex.textContent = "收录专辑后，音乐人将自动出现在这里。";
+    return;
+  }
+  artists.forEach(artist => {
+    const link = document.createElement("a");
+    link.href = "artist.html?name=" + encodeURIComponent(artist.name);
+    const name = document.createElement("span");
+    name.textContent = artist.name;
+    const count = document.createElement("span");
+    count.textContent = String(artist.count).padStart(2, "0") + (artist.count === 1 ? " ALBUM ↗" : " ALBUMS ↗");
+    link.append(name, count);
+    artistIndex.appendChild(link);
+  });
+}
+
 async function loadAlbums() {
   cards.innerHTML = '<div class="empty">正在载入专辑档案……</div>';
   const { data, error } = await client
@@ -105,6 +134,7 @@ async function loadAlbums() {
   albums = data || [];
   if (albums.length) setFeatured(albums[0]);
   render();
+  renderArtists();
 }
 
 document.querySelector("#filters").addEventListener("click", event => {
