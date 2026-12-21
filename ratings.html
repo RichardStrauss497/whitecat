@@ -23,7 +23,7 @@
 <h1>RATINGS<span>。</span></h1>
 <p>不附封面，不写评论，只留下专辑、音乐人与分数。<br>一份持续生长的私人聆听索引。</p>
 </section>
-<nav class="ratings-index" id="ratingsIndex" aria-label="音乐人索引"></nav>
+<nav class="ratings-index" id="ratingsIndex" aria-label="音乐风格索引"></nav>
 <div id="ratingsStatus" class="ratings-status">正在载入评分档案……</div>
 <section id="ratingsContent"></section>
 </main>
@@ -67,11 +67,11 @@ async function loadRatings(){
     const heading=document.createElement("h2");heading.className="ratings-genre-title";heading.textContent=genre;
     const count=document.createElement("span");count.className="ratings-count";count.textContent=artists.size+" 位音乐人";
     heading.append(count);genreSection.append(heading);
-    const artistList=[...artists.values()].sort((a,b)=>a.name.localeCompare(b.name,"en"));
-    if(!artistList.length){const empty=document.createElement("p");empty.className="ratings-empty";empty.textContent="暂无评分记录";genreSection.append(empty)}
+    const artistList=[...artists.values()].sort((a,b)=>a.name.localeCompare(b.name,"en",{sensitivity:"base"}));
+    if(!artistList.length){const empty=document.createElement("p");empty.className="ratings-empty";empty.textContent="暂无评分记录";genreSection.append(empty)}else{const artistNav=document.createElement("nav");artistNav.className="ratings-genre-index";artistNav.setAttribute("aria-label",genre+"音乐人索引");artistList.forEach(group=>{const artistLink=document.createElement("a");artistLink.href="#"+artistIds.get(group.name.toLocaleLowerCase());artistLink.textContent=group.name;artistNav.append(artistLink)});genreSection.append(artistNav)}
     artistList.forEach(group=>{
       const id=artistIds.get(group.name.toLocaleLowerCase());
-      const link=document.createElement("a");link.href="#"+id;link.textContent=group.name;index.append(link);
+      
       const section=document.createElement("section");section.className="ratings-artist";section.id=id;
       const artistHeading=document.createElement("h3");artistHeading.textContent=group.name;section.append(artistHeading);
       group.items.forEach(item=>{
