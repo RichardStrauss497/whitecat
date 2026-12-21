@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
+<meta name="description" content="WHITECAT — 音乐人档案。">
+<title>音乐人 — WHITECAT.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap header">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span class="header-note">独立音乐评论档案 · EST. 2026</span>
+<nav><a href="./index.html#home">首页</a><a href="./index.html#reviews">全部乐评</a><a href="./index.html#artists">音乐人</a><a href="./index.html#genres">音乐流派</a><a href="./index.html#about">关于</a></nav>
+</header>
+<main class="wrap detail-main artist-main">
+<a class="detail-back" href="./index.html#artists">← 返回音乐人索引</a>
+<div id="artistStatus" class="detail-status">正在载入音乐人档案……</div>
+<section id="artistContent" class="hidden">
+<div class="artist-heading">
+<small>WHITECAT ARCHIVE / ARTIST</small>
+<h1 id="artistName" class="detail-title"></h1>
+<p id="artistCount" class="detail-artist"></p>
+</div>
+<div class="section-title artist-section-title"><div><small>DISCOGRAPHY IN WHITECAT</small><h2>收录专辑<span>。</span></h2></div></div>
+<section id="artistAlbums" class="cards"></section>
+</section>
+</main>
+<footer class="wrap footer">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span>独立音乐评论档案 · 由个人创建与维护</span>
+<span>© 2026 WHITECAT</span>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://tlgtwyrlwwphqbolaulm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RjPya1snbOPiRhQQEXFDVw_ra7VitVL";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const artistName = new URLSearchParams(window.location.search).get("name");
+const statusBox = document.getElementById("artistStatus");
+const content = document.getElementById("artistContent");
+const albumGrid = document.getElementById("artistAlbums");
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+async function loadArtist() {
+  if (!artistName) {
+    statusBox.textContent = "没有指定音乐人。请返回索引重新选择。";
+    return;
+  }
+  const { data, error } = await client.from("albums")
+    .select("title,artist,release_year,genre,score,cover_url,slug")
+    .eq("artist", artistName)
+    .eq("published", true)
+    .order("release_year", { ascending: false });
+  if (error) {
+    statusBox.textContent = "音乐人档案载入失败，请稍后刷新页面。";
+    console.error("WHITECAT artist loading error:", error.message);
+    return;
+  }
+  const albums = data || [];
+  document.title = artistName + " — WHITECAT.";
+  document.getElementById("artistName").textContent = artistName;
+  document.getElementById("artistCount").textContent = "已收录 " + albums.length + " 张专辑";
+  if (!albums.length) {
+    statusBox.textContent = "暂时没有找到这位音乐人的已发布专辑。";
+    return;
+  }
+  albumGrid.innerHTML = albums.map(album => {
+    const imageUrl = safeImageUrl(album.cover_url);
+    const artwork = imageUrl
+      ? '<div class="card-art" style="background-image:url(&quot;' + escapeHtml(imageUrl) + '&quot;);background-size:cover;background-position:center"></div>'
+      : '<div class="card-art">' + escapeHtml((album.artist || "WC").slice(0, 2).toUpperCase()) + " / " + escapeHtml(album.release_year || "") + "</div>";
+    return '<a class="card-link" href="album.html?slug=' + encodeURIComponent(album.slug || "") + '"><article class="card">' + artwork +
+      '<div class="card-meta"><span>' + escapeHtml(album.genre || "未分类") + '</span><span>' + escapeHtml(album.release_year || "") + '</span></div>' +
+      '<h3>' + escapeHtml(album.title) + '</h3><p>' + escapeHtml(album.artist) + '</p>' +
+      '<div class="card-score"><b>' + (album.score == null ? "—" : Number(album.score).toFixed(1)) + '</b><span>WHITECAT RATING / 10</span></div></article></a>';
+  }).join("");
+  statusBox.classList.add("hidden");
+  content.classList.remove("hidden");
+}
+loadArtist();
+</script>
+</body>
+</html>
