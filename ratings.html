@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f7f5">
+<meta name="description" content="WHITECAT — 个人专辑文字评分档案。">
+<title>RATINGS — WHITECAT.</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="wrap header">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span class="header-note">PERSONAL MUSIC ARCHIVE · EST. 2026</span>
+<nav><a href="./index.html#home">首页</a><a href="./index.html#reviews">全部乐评</a><a href="./ratings.html">评分档案</a><a href="./index.html#artists">音乐人</a><a href="./index.html#genres">音乐流派</a><a href="./index.html#about">关于</a></nav>
+</header>
+<main class="wrap">
+<section class="ratings-intro">
+<small>PERSONAL RATINGS / TEXT ARCHIVE</small>
+<h1>RATINGS<span>。</span></h1>
+<p>不附封面，不写评论，只留下专辑、音乐人与分数。<br>一份持续生长的私人聆听索引。</p>
+</section>
+<nav class="ratings-index" id="ratingsIndex" aria-label="音乐人索引"></nav>
+<div id="ratingsStatus" class="ratings-status">正在载入评分档案……</div>
+<section id="ratingsContent"></section>
+</main>
+<footer class="wrap footer">
+<a class="logo" href="./index.html">WHITECAT<span>.</span></a>
+<span>独立音乐评论档案 · 由个人创建与维护</span><span>© 2026 WHITECAT</span>
+</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const SUPABASE_URL = "https://tlgtwyrlwwphqbolaulm.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_RjPya1snbOPiRhQQEXFDVw_ra7VitVL";
+const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+function safeId(value){return "artist-"+value.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"artist";}
+async function loadRatings(){
+  const status=document.getElementById("ratingsStatus");
+  const index=document.getElementById("ratingsIndex");
+  const content=document.getElementById("ratingsContent");
+  const {data,error}=await client.from("quick_ratings").select("artist,album,score").order("artist",{ascending:true}).order("album",{ascending:true});
+  if(error){status.textContent="评分档案暂时无法载入。请稍后刷新页面。";console.error("WHITECAT ratings loading error:",error.message);return}
+  if(!data?.length){status.textContent="评分档案还没有内容。";return}
+  const groups=new Map();
+  data.forEach(row=>{
+    const name=(row.artist||"").trim();if(!name)return;
+    const key=name.toLocaleLowerCase();
+    if(!groups.has(key))groups.set(key,{name,items:[]});
+    groups.get(key).items.push(row);
+  });
+  const artists=[...groups.values()].sort((a,b)=>a.name.localeCompare(b.name,"en"));
+  index.replaceChildren();content.replaceChildren();
+  artists.forEach((group,i)=>{
+    const id="artist-"+i;
+    const link=document.createElement("a");link.href="#"+id;link.textContent=group.name;index.append(link);
+    const section=document.createElement("section");section.className="ratings-artist";section.id=id;
+    const heading=document.createElement("h2");heading.textContent=group.name;section.append(heading);
+    group.items.forEach(item=>{
+      const row=document.createElement("div");row.className="ratings-row";
+      const album=document.createElement("span");album.className="album-name";album.textContent=item.album;
+      const score=document.createElement("span");score.className="score";score.textContent=Number(item.score).toFixed(1)+"/10";
+      row.append(album,score);section.append(row);
+    });
+    content.append(section);
+  });
+  status.textContent="共 "+data.length+" 张专辑 · "+artists.length+" 位音乐人";
+}
+loadRatings();
+</script>
+</body>
+</html>
