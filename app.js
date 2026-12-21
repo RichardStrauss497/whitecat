@@ -38,7 +38,15 @@ function setFeatured(album) {
   artist.textContent = album.artist || "";
   score.textContent = album.score == null ? "—" : Number(album.score).toFixed(1);
   genreLabel.textContent = album.genre || "未分类";
-  excerpt.textContent = album.review?.trim() || "这张专辑的乐评尚未撰写。";
+  const reviewText = album.review?.trim() || "这张专辑的乐评尚未撰写。";
+  excerpt.replaceChildren();
+  reviewText.split(/\\r?\\n/).filter(paragraph => paragraph.trim()).forEach(paragraph => {
+    const p = document.createElement("p");
+    p.textContent = paragraph.trim();
+    p.style.textIndent = "2em";
+    p.style.margin = "0 0 1em";
+    excerpt.appendChild(p);
+  });
 
   const imageUrl = safeImageUrl(album.cover_url);
   if (imageUrl) {
