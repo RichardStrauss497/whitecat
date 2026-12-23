@@ -23,16 +23,15 @@
 <h1>古典乐推荐一览<span>。</span></h1>
 <p>在这里整理值得推荐的古典音乐作品。<br>曲目、作曲家与版本信息将由我逐步补充。</p>
 </section>
-<section class="classical-empty">
-<div class="classical-empty-mark">∅</div>
-<h2>推荐内容正在整理中。</h2>
-<p>这个栏目已经建立，具体作品与推荐理由将在后续更新。</p>
-<a class="pill" href="./index.html">返回首页　↗</a>
-</section>
+<nav class="classical-region-index" id="classicalRegionIndex" aria-label="地区索引"></nav>
+<div id="classicalStatus" class="classical-status">正在载入古典乐推荐……</div>
+<section id="classicalContent" class="classical-content"></section>
 </main>
 <footer class="wrap footer">
 <a class="logo" href="./index.html">WHITECAT<span>.</span></a>
 <span>独立音乐评论档案 · 由个人创建与维护</span><span>© 2026 WHITECAT</span>
 </footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="classical.js"></script>
 </body>
 </html>
