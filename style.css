@@ -128,3 +128,20 @@
 .classical-empty-mark{font:42px "DM Mono",monospace;color:#b5b5ad;margin-bottom:22px}
 .classical-empty h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.06em;margin:0 0 12px}
 .classical-empty p{font-size:13px;line-height:2;color:#777;margin:0 0 28px}
+
+
+/* Classical recommendation archive */
+.classical-region-index{display:flex;flex-wrap:wrap;gap:9px 18px;padding:22px 0;border-bottom:1px solid var(--line)}
+.classical-region-index a{font:12px "DM Mono",monospace;border-bottom:1px solid #bbb;padding-bottom:4px}
+.classical-status{padding:22px 0 8px;color:#888;font:11px "DM Mono",monospace}
+.classical-region{padding:28px 0 16px;border-bottom:1px solid var(--line);scroll-margin-top:20px}
+.classical-region-title{display:flex;justify-content:space-between;align-items:baseline;font-size:27px;letter-spacing:-.05em;margin:0 0 10px;padding-bottom:12px;border-bottom:1px solid #222}
+.classical-count{font:10px "DM Mono",monospace;color:#888;letter-spacing:0}
+.classical-artist{padding:20px 0 12px;border-bottom:1px solid #e6e6e1}
+.classical-artist:last-child{border-bottom:0}
+.classical-artist-name{font-size:18px;letter-spacing:-.025em;margin:0 0 9px}
+.classical-artist-intro{font-size:12px;line-height:2.1;color:#666;white-space:pre-wrap;max-width:850px;margin:0 0 13px}
+.classical-work-list{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 30px}
+.classical-work-list li{font-size:13px;line-height:1.7;padding:8px 0;border-top:1px solid #eee}
+.classical-empty-note{font-size:11px;color:#aaa;margin:8px 0}
+@media(max-width:700px){.classical-region-title{font-size:22px}.classical-work-list{grid-template-columns:1fr}.classical-artist{padding:17px 0 10px}}
