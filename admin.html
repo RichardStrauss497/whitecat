@@ -58,6 +58,7 @@
   <form id="classicalWorkForm">
     <input id="classicalWorkId" type="hidden">
     <div class="field"><label for="classicalWorkTitle">作品名称</label><input id="classicalWorkTitle" required maxlength="300" placeholder="例如：第九交响曲"></div>
+    <div class="field"><label for="classicalWorkStars">推荐指数</label><select id="classicalWorkStars"><option value="0">不标星 — 一般推荐</option><option value="3">★★★ 三星</option><option value="4">★★★★ 四星</option><option value="5">★★★★★ 五星</option></select></div>
     <div class="actions"><button type="submit" id="classicalWorkSave">添加作品</button><button type="button" class="secondary hidden" id="classicalWorkCancel">取消编辑</button></div>
     <div class="status" id="classicalWorkStatus" role="status"></div>
   </form>
@@ -179,9 +180,9 @@ async function loadClassicalAdmin(){
   actions.append(edit,del);row.append(info,actions);list.append(row);
   classicalWorks.filter(x=>x.artist_id===artist.id).forEach(work=>{
    const wr=document.createElement("div");wr.className="album";wr.style.paddingLeft="20px";
-   const wi=document.createElement("div");const wn=document.createElement("strong");wn.textContent="— "+work.title;wi.append(wn);
+   const wi=document.createElement("div");const wn=document.createElement("strong");const stars=Number(work.recommendation_stars)||0;wn.textContent="— "+work.title+(stars?"  "+"★".repeat(stars):"  （一般推荐）");wi.append(wn);
    const wa=document.createElement("div");wa.className="album-actions";
-   const we=document.createElement("button");we.className="secondary";we.textContent="编辑作品";we.onclick=()=>{$("classicalWorkArtist").value=artist.id;$("classicalWorkId").value=work.id;$("classicalWorkTitle").value=work.title;$("classicalWorkSave").textContent="保存作品修改";$("classicalWorkCancel").classList.remove("hidden");};
+   const we=document.createElement("button");we.className="secondary";we.textContent="编辑作品";we.onclick=()=>{$("classicalWorkArtist").value=artist.id;$("classicalWorkId").value=work.id;$("classicalWorkTitle").value=work.title;$("classicalWorkStars").value=String(work.recommendation_stars||0);$("classicalWorkSave").textContent="保存作品修改";$("classicalWorkCancel").classList.remove("hidden");};
    const wd=document.createElement("button");wd.className="secondary";wd.textContent="删除";wd.onclick=async()=>{if(!confirm("确定删除作品《"+work.title+"》？"))return;const {error}=await client.from("classical_works").delete().eq("id",work.id);if(error){cStatus("classicalWorkStatus","删除失败："+error.message);return}await loadClassicalAdmin();};
    wa.append(we,wd);wr.append(wi,wa);list.append(wr);
   });
@@ -199,7 +200,7 @@ $("classicalArtistForm").addEventListener("submit",async e=>{
 $("classicalWorkForm").addEventListener("submit",async e=>{
  e.preventDefault();const artistId=$("classicalWorkArtist").value;if(!artistId){cStatus("classicalWorkStatus","请先添加并选择一位艺人。");return}
  $("classicalWorkSave").disabled=true;const id=$("classicalWorkId").value;
- const payload={artist_id:artistId,title:$("classicalWorkTitle").value.trim()};
+ const payload={artist_id:artistId,title:$("classicalWorkTitle").value.trim(),recommendation_stars:Number($("classicalWorkStars").value)||0};
  const result=id?await client.from("classical_works").update(payload).eq("id",id):await client.from("classical_works").insert(payload);
  $("classicalWorkSave").disabled=false;
  if(result.error){cStatus("classicalWorkStatus","保存失败："+result.error.message);return}
