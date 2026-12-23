@@ -152,6 +152,6 @@
 .classical-artist-index a{font-size:11px;color:#666;border-bottom:1px solid #bbb;padding-bottom:3px}
 .classical-artist-index a:hover{color:#171717;border-color:#171717}
 .classical-artist{scroll-margin-top:24px}
-.classical-work-list li{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.classical-work-list li{display:flex;justify-content:flex-start;align-items:baseline;gap:8px}
 .classical-work-title{min-width:0}
 .classical-work-stars{flex-shrink:0;color:#9a9a82;font-size:12px;letter-spacing:2px;white-space:nowrap}
