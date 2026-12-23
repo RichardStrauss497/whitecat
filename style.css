@@ -83,3 +83,41 @@
   .ratings-genre .ratings-artist h3{grid-column:1}
   .ratings-genre-title{font-size:19px}
 }
+
+
+/* Prominent homepage section entrances */
+.home-portals{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:14px;
+  padding:28px 0 54px;
+  border-bottom:1px solid var(--line);
+}
+.portal-card{
+  min-height:220px;
+  padding:23px 25px 20px;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  background:#ecece7;
+  transition:background .2s ease,transform .2s ease;
+}
+.portal-card:hover{transform:translateY(-3px);background:#e4e4dc}
+.portal-ratings{background:#171717;color:#f7f7f5}
+.portal-ratings:hover{background:#303030}
+.portal-classical{background:var(--acid);color:#171717}
+.portal-classical:hover{background:#cbe95f}
+.portal-top,.portal-bottom{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.portal-top small{color:inherit;opacity:.62}
+.portal-top>span{font:20px "DM Mono",monospace}
+.portal-card h2{font-size:clamp(25px,3vw,38px);letter-spacing:-.065em;margin:24px 0 8px;line-height:1.2}
+.portal-card h2 span{opacity:.45}
+.portal-card p{font-size:12px;line-height:1.9;opacity:.72;margin:0;max-width:390px}
+.portal-bottom{border-top:1px solid currentColor;padding-top:14px;margin-top:28px}
+.portal-bottom b,.portal-bottom span{font:10px "DM Mono",monospace}
+.portal-bottom span{opacity:.7}
+@media(max-width:700px){
+  .home-portals{grid-template-columns:1fr;gap:10px;padding:20px 0 38px}
+  .portal-card{min-height:190px;padding:19px}
+  .portal-card h2{font-size:29px}
+}
