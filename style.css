@@ -121,3 +121,10 @@
   .portal-card{min-height:190px;padding:19px}
   .portal-card h2{font-size:29px}
 }
+
+
+/* Classical recommendations empty state */
+.classical-empty{padding:74px 0 100px;max-width:620px}
+.classical-empty-mark{font:42px "DM Mono",monospace;color:#b5b5ad;margin-bottom:22px}
+.classical-empty h2{font-size:clamp(25px,4vw,36px);letter-spacing:-.06em;margin:0 0 12px}
+.classical-empty p{font-size:13px;line-height:2;color:#777;margin:0 0 28px}
