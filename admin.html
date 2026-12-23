@@ -57,9 +57,8 @@
   <div class="field"><label for="classicalWorkArtist">选择艺人</label><select id="classicalWorkArtist"><option value="">请先添加艺人</option></select></div>
   <form id="classicalWorkForm">
     <input id="classicalWorkId" type="hidden">
-    <div class="field"><label for="classicalWorkTitle">作品名称</label><input id="classicalWorkTitle" required maxlength="300" placeholder="例如：第九交响曲"></div>
-    <div class="field"><label for="classicalWorkStars">推荐指数</label><select id="classicalWorkStars"><option value="0">不标星 — 一般推荐</option><option value="3">★★★ 三星</option><option value="4">★★★★ 四星</option><option value="5">★★★★★ 五星</option></select></div>
-    <div class="actions"><button type="submit" id="classicalWorkSave">添加作品</button><button type="button" class="secondary hidden" id="classicalWorkCancel">取消编辑</button></div>
+    <div class="field"><label for="classicalWorkTitle">批量录入作品（每行一部）</label><textarea id="classicalWorkTitle" required style="min-height:150px" placeholder="第九交响曲 | 5&#10;第四交响曲 | 4&#10;弦乐五重奏 | 3&#10;其他作品（不标星）"></textarea><div class="hint">格式：作品名称 | 推荐星级。星级可填 3、4、5；省略星级则默认为一般推荐。每行一部作品。</div></div>
+    <div class="actions"><button type="submit" id="classicalWorkSave">批量添加作品</button><button type="button" class="secondary hidden" id="classicalWorkCancel">取消编辑</button></div>
     <div class="status" id="classicalWorkStatus" role="status"></div>
   </form>
   <div class="list-head"><h2>已收录艺人与作品</h2><button class="secondary" id="classicalRefresh" type="button">刷新列表</button></div>
@@ -155,7 +154,7 @@ const CLASSICAL_REGIONS=["德奥","俄罗斯","法国","意大利","美国","匈
 let classicalArtists=[],classicalWorks=[];
 function cStatus(id,msg){$(id).textContent=msg}
 function resetClassicalArtist(){ $("classicalArtistForm").reset();$("classicalArtistId").value="";$("classicalArtistSave").textContent="保存艺人资料";$("classicalArtistCancel").classList.add("hidden"); }
-function resetClassicalWork(){ $("classicalWorkForm").reset();$("classicalWorkId").value="";$("classicalWorkSave").textContent="添加作品";$("classicalWorkCancel").classList.add("hidden"); }
+function resetClassicalWork(){ $("classicalWorkForm").reset();$("classicalWorkId").value="";$("classicalWorkSave").textContent="批量添加作品";$("classicalWorkCancel").classList.add("hidden"); }
 async function loadClassicalAdmin(){
  $("classicalAdminList").textContent="正在载入……";
  const [a,w]=await Promise.all([
@@ -182,7 +181,7 @@ async function loadClassicalAdmin(){
    const wr=document.createElement("div");wr.className="album";wr.style.paddingLeft="20px";
    const wi=document.createElement("div");const wn=document.createElement("strong");const stars=Number(work.recommendation_stars)||0;wn.textContent="— "+work.title+(stars?"  "+"★".repeat(stars):"  （一般推荐）");wi.append(wn);
    const wa=document.createElement("div");wa.className="album-actions";
-   const we=document.createElement("button");we.className="secondary";we.textContent="编辑作品";we.onclick=()=>{$("classicalWorkArtist").value=artist.id;$("classicalWorkId").value=work.id;$("classicalWorkTitle").value=work.title;$("classicalWorkStars").value=String(work.recommendation_stars||0);$("classicalWorkSave").textContent="保存作品修改";$("classicalWorkCancel").classList.remove("hidden");};
+   const we=document.createElement("button");we.className="secondary";we.textContent="编辑作品";we.onclick=()=>{$("classicalWorkArtist").value=artist.id;$("classicalWorkId").value=work.id;$("classicalWorkTitle").value=work.title+(Number(work.recommendation_stars)?" | "+work.recommendation_stars:"");$("classicalWorkSave").textContent="保存作品修改";$("classicalWorkCancel").classList.remove("hidden");};
    const wd=document.createElement("button");wd.className="secondary";wd.textContent="删除";wd.onclick=async()=>{if(!confirm("确定删除作品《"+work.title+"》？"))return;const {error}=await client.from("classical_works").delete().eq("id",work.id);if(error){cStatus("classicalWorkStatus","删除失败："+error.message);return}await loadClassicalAdmin();};
    wa.append(we,wd);wr.append(wi,wa);list.append(wr);
   });
@@ -199,12 +198,24 @@ $("classicalArtistForm").addEventListener("submit",async e=>{
 });
 $("classicalWorkForm").addEventListener("submit",async e=>{
  e.preventDefault();const artistId=$("classicalWorkArtist").value;if(!artistId){cStatus("classicalWorkStatus","请先添加并选择一位艺人。");return}
- $("classicalWorkSave").disabled=true;const id=$("classicalWorkId").value;
- const payload={artist_id:artistId,title:$("classicalWorkTitle").value.trim(),recommendation_stars:Number($("classicalWorkStars").value)||0};
- const result=id?await client.from("classical_works").update(payload).eq("id",id):await client.from("classical_works").insert(payload);
+ const id=$("classicalWorkId").value;
+ const rows=$("classicalWorkTitle").value.split(/\\r?\\n/).map(line=>line.trim()).filter(Boolean);
+ if(!rows.length){cStatus("classicalWorkStatus","请至少填写一部作品。");return}
+ const parsed=[];
+ for(let i=0;i<rows.length;i++){
+  const parts=rows[i].split("|").map(x=>x.trim());
+  const title=parts[0]||"";
+  const stars=parts.length>1&&parts[1]!==""?Number(parts[1]):0;
+  if(!title){cStatus("classicalWorkStatus","第 "+(i+1)+" 行缺少作品名称。");return}
+  if(parts.length>2||![0,3,4,5].includes(stars)){cStatus("classicalWorkStatus","第 "+(i+1)+" 行的星级格式不正确。请填写 3、4、5，或留空。");return}
+  parsed.push({artist_id:artistId,title,recommendation_stars:stars});
+ }
+ if(id&&parsed.length!==1){cStatus("classicalWorkStatus","编辑单部作品时请只保留一行。");return}
+ $("classicalWorkSave").disabled=true;
+ const result=id?await client.from("classical_works").update(parsed[0]).eq("id",id):await client.from("classical_works").insert(parsed);
  $("classicalWorkSave").disabled=false;
  if(result.error){cStatus("classicalWorkStatus","保存失败："+result.error.message);return}
- cStatus("classicalWorkStatus",id?"作品已更新。":"作品已添加。");resetClassicalWork();await loadClassicalAdmin();
+ cStatus("classicalWorkStatus",id?"作品已更新。":"成功添加 "+parsed.length+" 部作品。");resetClassicalWork();await loadClassicalAdmin();
 });
 $("classicalArtistCancel").addEventListener("click",resetClassicalArtist);
 $("classicalWorkCancel").addEventListener("click",resetClassicalWork);
