@@ -42,6 +42,29 @@
 <div class="list"><div class="list-head"><h2>已收录专辑</h2><button class="secondary" id="refreshBtn" type="button">刷新列表</button></div><div id="albumList" class="hint" style="margin-top:16px">正在载入……</div></div>
 
 <div class="panel" style="max-width:none;margin-top:28px">
+  <h1>古典乐推荐一览</h1>
+  <p>按地区、艺人与作品整理。先保存艺人资料，再为该艺人添加作品。</p>
+  <form id="classicalArtistForm">
+    <input id="classicalArtistId" type="hidden">
+    <div class="grid">
+      <div class="field"><label for="classicalRegion">地区</label><select id="classicalRegion" required><option>德奥</option><option>俄罗斯</option><option>法国</option><option>意大利</option><option>美国</option><option>匈牙利</option><option>北欧</option></select></div>
+      <div class="field"><label for="classicalArtistName">艺人 / 作曲家名称</label><input id="classicalArtistName" required maxlength="200" placeholder="例如：安东·布鲁克纳"></div>
+    </div>
+    <div class="field"><label for="classicalIntro">艺人介绍</label><textarea id="classicalIntro" style="min-height:130px" placeholder="在这里写一段人物介绍……"></textarea></div>
+    <div class="actions"><button type="submit" id="classicalArtistSave">保存艺人资料</button><button type="button" class="secondary hidden" id="classicalArtistCancel">取消编辑</button></div>
+    <div class="status" id="classicalArtistStatus" role="status"></div>
+  </form>
+  <div class="field"><label for="classicalWorkArtist">选择艺人</label><select id="classicalWorkArtist"><option value="">请先添加艺人</option></select></div>
+  <form id="classicalWorkForm">
+    <input id="classicalWorkId" type="hidden">
+    <div class="field"><label for="classicalWorkTitle">作品名称</label><input id="classicalWorkTitle" required maxlength="300" placeholder="例如：第九交响曲"></div>
+    <div class="actions"><button type="submit" id="classicalWorkSave">添加作品</button><button type="button" class="secondary hidden" id="classicalWorkCancel">取消编辑</button></div>
+    <div class="status" id="classicalWorkStatus" role="status"></div>
+  </form>
+  <div class="list-head"><h2>已收录艺人与作品</h2><button class="secondary" id="classicalRefresh" type="button">刷新列表</button></div>
+  <div id="classicalAdminList" class="hint" style="margin-top:16px">正在载入……</div>
+</div>
+<div class="panel" style="max-width:none;margin-top:28px">
   <h1>批量评分档案</h1>
   <p>每行一张专辑，格式：音乐人 | 专辑名称 | 评分。例：Kendrick Lamar | To Pimp a Butterfly | 8</p>
   <form id="ratingForm">
@@ -69,7 +92,7 @@ async function removeCoverByUrl(value){const path=storagePathFromUrl(value);if(!
 function status(id,message){$(id).textContent=message}
 function makeSlug(value){return value.toLowerCase().trim().replace(/[^a-z0-9\u4e00-\u9fff]+/g,"-").replace(/^-|-$/g,"") || "album-"+Date.now()}
 function resetForm(){ editingCoverUrl=null; $("albumForm").reset(); $("coverPreview").src=""; $("coverPreview").classList.add("hidden"); $("albumId").value=""; $("formTitle").textContent="添加专辑"; $("saveBtn").textContent="保存专辑"; $("cancelBtn").classList.add("hidden"); $("coverHint").textContent="选择图片后会上传到 album-covers 存储空间。"; $("published").value="true"; }
-function showAdmin(){loginPanel.classList.add("hidden");adminPanel.classList.remove("hidden");loadAlbums();loadRatings()}
+function showAdmin(){loginPanel.classList.add("hidden");adminPanel.classList.remove("hidden");loadAlbums();loadRatings();loadClassicalAdmin()}
 async function checkSession(){const {data:{session}}=await client.auth.getSession();if(session?.user?.id===ADMIN_UID)showAdmin();else if(session){await client.auth.signOut();status("loginStatus","当前登录账号不是此站点指定的管理员。");}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();$("loginBtn").disabled=true;status("loginStatus","正在登录……");const {data,error}=await client.auth.signInWithPassword({email:$("email").value,password:$("password").value});$("loginBtn").disabled=false;if(error){status("loginStatus","登录失败："+error.message);return}if(data.user?.id!==ADMIN_UID){await client.auth.signOut();status("loginStatus","这个账号不是已授权的 WHITECAT 管理员。");return}status("loginStatus","登录成功。");showAdmin()});
 $("logoutBtn").addEventListener("click",async()=>{await client.auth.signOut();adminPanel.classList.add("hidden");loginPanel.classList.remove("hidden");resetForm();status("loginStatus","已退出登录。")});
@@ -125,6 +148,66 @@ $("ratingForm").addEventListener("submit",async e=>{
   finally{$("ratingSaveBtn").disabled=false}
 });
 $("ratingRefreshBtn").addEventListener("click",loadRatings);
+
+
+const CLASSICAL_REGIONS=["德奥","俄罗斯","法国","意大利","美国","匈牙利","北欧"];
+let classicalArtists=[],classicalWorks=[];
+function cStatus(id,msg){$(id).textContent=msg}
+function resetClassicalArtist(){ $("classicalArtistForm").reset();$("classicalArtistId").value="";$("classicalArtistSave").textContent="保存艺人资料";$("classicalArtistCancel").classList.add("hidden"); }
+function resetClassicalWork(){ $("classicalWorkForm").reset();$("classicalWorkId").value="";$("classicalWorkSave").textContent="添加作品";$("classicalWorkCancel").classList.add("hidden"); }
+async function loadClassicalAdmin(){
+ $("classicalAdminList").textContent="正在载入……";
+ const [a,w]=await Promise.all([
+  client.from("classical_artists").select("*").order("region").order("sort_order").order("name"),
+  client.from("classical_works").select("*").order("sort_order").order("title")
+ ]);
+ if(a.error||w.error){$("classicalAdminList").textContent="古典乐目录读取失败："+(a.error||w.error).message+"。请先执行古典乐数据库 SQL。";return}
+ classicalArtists=a.data||[];classicalWorks=w.data||[];
+ const select=$("classicalWorkArtist"),old=select.value;select.replaceChildren();
+ if(!classicalArtists.length){select.add(new Option("请先添加艺人",""))}
+ classicalArtists.forEach(x=>select.add(new Option(x.region+" — "+x.name,x.id)));
+ if(classicalArtists.some(x=>x.id===old))select.value=old;
+ const list=$("classicalAdminList");list.replaceChildren();
+ if(!classicalArtists.length){list.textContent="目前还没有艺人资料。";return}
+ classicalArtists.forEach(artist=>{
+  const row=document.createElement("div");row.className="album";
+  const info=document.createElement("div");const name=document.createElement("strong");name.textContent=artist.region+" — "+artist.name;
+  const meta=document.createElement("small");const count=classicalWorks.filter(x=>x.artist_id===artist.id).length;meta.textContent=count+" 部作品 · "+(artist.introduction?"已填写介绍":"尚无介绍");info.append(name,meta);
+  const actions=document.createElement("div");actions.className="album-actions";
+  const edit=document.createElement("button");edit.className="secondary";edit.textContent="编辑艺人";edit.onclick=()=>{ $("classicalArtistId").value=artist.id;$("classicalRegion").value=artist.region;$("classicalArtistName").value=artist.name;$("classicalIntro").value=artist.introduction||"";$("classicalArtistSave").textContent="保存修改";$("classicalArtistCancel").classList.remove("hidden");window.scrollTo({top:0,behavior:"smooth"});};
+  const del=document.createElement("button");del.className="secondary";del.textContent="删除艺人";del.onclick=async()=>{if(!confirm("删除艺人及其名下所有作品？"))return;const {error}=await client.from("classical_artists").delete().eq("id",artist.id);if(error){cStatus("classicalArtistStatus","删除失败："+error.message);return}await loadClassicalAdmin();};
+  actions.append(edit,del);row.append(info,actions);list.append(row);
+  classicalWorks.filter(x=>x.artist_id===artist.id).forEach(work=>{
+   const wr=document.createElement("div");wr.className="album";wr.style.paddingLeft="20px";
+   const wi=document.createElement("div");const wn=document.createElement("strong");wn.textContent="— "+work.title;wi.append(wn);
+   const wa=document.createElement("div");wa.className="album-actions";
+   const we=document.createElement("button");we.className="secondary";we.textContent="编辑作品";we.onclick=()=>{$("classicalWorkArtist").value=artist.id;$("classicalWorkId").value=work.id;$("classicalWorkTitle").value=work.title;$("classicalWorkSave").textContent="保存作品修改";$("classicalWorkCancel").classList.remove("hidden");};
+   const wd=document.createElement("button");wd.className="secondary";wd.textContent="删除";wd.onclick=async()=>{if(!confirm("确定删除作品《"+work.title+"》？"))return;const {error}=await client.from("classical_works").delete().eq("id",work.id);if(error){cStatus("classicalWorkStatus","删除失败："+error.message);return}await loadClassicalAdmin();};
+   wa.append(we,wd);wr.append(wi,wa);list.append(wr);
+  });
+ });
+}
+$("classicalArtistForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("classicalArtistSave").disabled=true;
+ const id=$("classicalArtistId").value;
+ const payload={region:$("classicalRegion").value,name:$("classicalArtistName").value.trim(),introduction:$("classicalIntro").value.trim(),updated_at:new Date().toISOString()};
+ const result=id?await client.from("classical_artists").update(payload).eq("id",id):await client.from("classical_artists").insert(payload);
+ $("classicalArtistSave").disabled=false;
+ if(result.error){cStatus("classicalArtistStatus","保存失败："+result.error.message);return}
+ cStatus("classicalArtistStatus",id?"艺人资料已更新。":"艺人资料已添加。");resetClassicalArtist();await loadClassicalAdmin();
+});
+$("classicalWorkForm").addEventListener("submit",async e=>{
+ e.preventDefault();const artistId=$("classicalWorkArtist").value;if(!artistId){cStatus("classicalWorkStatus","请先添加并选择一位艺人。");return}
+ $("classicalWorkSave").disabled=true;const id=$("classicalWorkId").value;
+ const payload={artist_id:artistId,title:$("classicalWorkTitle").value.trim()};
+ const result=id?await client.from("classical_works").update(payload).eq("id",id):await client.from("classical_works").insert(payload);
+ $("classicalWorkSave").disabled=false;
+ if(result.error){cStatus("classicalWorkStatus","保存失败："+result.error.message);return}
+ cStatus("classicalWorkStatus",id?"作品已更新。":"作品已添加。");resetClassicalWork();await loadClassicalAdmin();
+});
+$("classicalArtistCancel").addEventListener("click",resetClassicalArtist);
+$("classicalWorkCancel").addEventListener("click",resetClassicalWork);
+$("classicalRefresh").addEventListener("click",loadClassicalAdmin);
 
 async function deleteAlbum(a){if(!confirm("确定删除《"+a.title+"》吗？此操作不可撤销。"))return;const {error}=await client.from("albums").delete().eq("id",a.id);if(error){status("formStatus","删除失败："+error.message);return}const cleanup=await removeCoverByUrl(a.cover_url);status("formStatus",cleanup.ok?"专辑及其封面已删除。":"专辑已删除，但封面文件清理失败："+cleanup.error.message);loadAlbums()}
 client.auth.onAuthStateChange((_event,session)=>{if(!session){adminPanel.classList.add("hidden");loginPanel.classList.remove("hidden")}});
